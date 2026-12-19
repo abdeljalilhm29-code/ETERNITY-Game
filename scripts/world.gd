@@ -63,7 +63,64 @@ func _make_world() -> void:
         _lamp(Vector3(x, 0.0, -5.0))
         _lamp(Vector3(x, 0.0, 9.0))
 
+    # Low-cost vegetation and cliff dressing to give the island a stronger silhouette.
+    for i in range(14):
+        var x := float((i * 19) % 34) - 17.0
+        var z := float((i * 11) % 38) - 19.0
+        if abs(x) < 6.0 and abs(z) < 8.0:
+            continue
+        _tree(Vector3(x, 0.0, z), 0.8 + float(i % 4) * 0.12)
+
+    for i in range(24):
+        var angle := TAU * float(i) / 24.0
+        var radius := 42.0 + float(i % 3) * 1.2
+        var rock_pos := Vector3(cos(angle) * radius, -0.15, sin(angle) * radius)
+        _rock(rock_pos, Vector3(2.8 + float(i % 3), 2.0 + float(i % 4) * 0.45, 2.5))
+
     _make_portal(Vector3(0, 0.15, -23))
+
+func _tree(pos: Vector3, scale_value: float) -> void:
+    var trunk := MeshInstance3D.new()
+    var trunk_mesh := CylinderMesh.new()
+    trunk_mesh.top_radius = 0.16 * scale_value
+    trunk_mesh.bottom_radius = 0.24 * scale_value
+    trunk_mesh.height = 2.4 * scale_value
+    trunk.mesh = trunk_mesh
+    trunk.position = pos + Vector3(0, 1.2 * scale_value, 0)
+    trunk.material_override = _mat(Color(0.19, 0.12, 0.09), 0.95)
+    add_child(trunk)
+
+    var crown := MeshInstance3D.new()
+    var crown_mesh := SphereMesh.new()
+    crown_mesh.radius = 1.0
+    crown_mesh.height = 2.0
+    crown.mesh = crown_mesh
+    crown.scale = Vector3(1.0, 1.15, 1.0) * scale_value
+    crown.position = pos + Vector3(0, 2.65 * scale_value, 0)
+    crown.material_override = _mat(Color(0.055, 0.19, 0.15), 0.9)
+    add_child(crown)
+
+    var highlight := MeshInstance3D.new()
+    var highlight_mesh := SphereMesh.new()
+    highlight_mesh.radius = 0.62
+    highlight_mesh.height = 1.24
+    highlight.mesh = highlight_mesh
+    highlight.scale = Vector3(1.0, 0.9, 1.0) * scale_value
+    highlight.position = pos + Vector3(0.55 * scale_value, 2.45 * scale_value, 0.15 * scale_value)
+    highlight.material_override = _mat(Color(0.08, 0.27, 0.21), 0.88)
+    add_child(highlight)
+
+func _rock(pos: Vector3, rock_scale: Vector3) -> void:
+    var rock := MeshInstance3D.new()
+    var rock_mesh := SphereMesh.new()
+    rock_mesh.radius = 1.0
+    rock_mesh.height = 2.0
+    rock.mesh = rock_mesh
+    rock.position = pos
+    rock.scale = rock_scale
+    rock.rotation_degrees = Vector3(float(int(pos.x * 7.0) % 13), float(int(pos.z * 5.0) % 35), 0.0)
+    rock.material_override = _mat(Color(0.075, 0.09, 0.13), 1.0)
+    add_child(rock)
 
 func _make_player() -> void:
     player = CharacterBody3D.new()
