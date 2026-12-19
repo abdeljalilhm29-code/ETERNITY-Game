@@ -2,7 +2,7 @@ name: Godot project check
 
 on:
   push:
-    branches: [ main ]
+    branches: [ feature/cinematic-world-art-direction ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -21,7 +21,7 @@ jobs:
           use-dotnet: false
           include-templates: false
 
-      - name: Check Godot project and scripts
+      - name: Import and validate Godot project
         run: godot --headless --path . --editor --quit
 
       - name: Run main scene smoke test
