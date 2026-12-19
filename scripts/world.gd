@@ -71,6 +71,8 @@ func _make_world() -> void:
             continue
         _tree(Vector3(x, 0.0, z), 0.8 + float(i % 4) * 0.12)
 
+    _make_ground_cover()
+
     for i in range(24):
         var angle := TAU * float(i) / 24.0
         var radius := 42.0 + float(i % 3) * 1.2
@@ -202,6 +204,59 @@ func _make_under_island() -> void:
         water.emission_energy_multiplier = 0.7
         stream.material_override = water
         add_child(stream)
+
+
+func _make_ground_cover() -> void:
+    # Small grass clusters soften the island floor without obscuring paths.
+    for i in range(54):
+        var x := float((i * 23) % 39) - 19.0
+        var z := float((i * 31) % 43) - 21.0
+        if absf(x) < 5.2 or (x > 14.0 and z > -18.0 and z < 13.0):
+            continue
+        var clump_center := Vector3(x, 0.08, z)
+        for blade_index in range(3):
+            var blade := MeshInstance3D.new()
+            var blade_mesh := CylinderMesh.new()
+            blade_mesh.top_radius = 0.012
+            blade_mesh.bottom_radius = 0.045
+            blade_mesh.height = 0.42 + float((i + blade_index) % 3) * 0.12
+            blade.mesh = blade_mesh
+            var offset := Vector3(float(blade_index - 1) * 0.13, blade_mesh.height * 0.5, float((i + blade_index) % 2) * 0.09)
+            blade.position = clump_center + offset
+            blade.rotation_degrees.z = float((i * 17 + blade_index * 23) % 24) - 12.0
+            blade.material_override = _mat(Color(0.035 + float(blade_index) * 0.012, 0.16 + float(i % 4) * 0.018, 0.105), 0.95)
+            add_child(blade)
+
+    # Sparse bioluminescent flowers act as subtle night-time navigation accents.
+    for i in range(16):
+        var x := float((i * 17) % 31) - 15.0
+        var z := float((i * 19) % 37) - 18.0
+        if absf(x) < 6.0 or (x > 13.0 and z > -17.0 and z < 14.0):
+            continue
+        var stem := MeshInstance3D.new()
+        var stem_mesh := CylinderMesh.new()
+        stem_mesh.top_radius = 0.018
+        stem_mesh.bottom_radius = 0.025
+        stem_mesh.height = 0.48
+        stem.mesh = stem_mesh
+        stem.position = Vector3(x, 0.24, z)
+        stem.material_override = _mat(Color(0.12, 0.22, 0.14), 0.9)
+        add_child(stem)
+
+        var bloom := MeshInstance3D.new()
+        var bloom_mesh := SphereMesh.new()
+        bloom_mesh.radius = 0.12
+        bloom_mesh.height = 0.18
+        bloom.mesh = bloom_mesh
+        bloom.position = Vector3(x, 0.51, z)
+        var bloom_color := Color(0.12, 0.55, 0.78) if i % 2 == 0 else Color(0.42, 0.24, 0.72)
+        var bloom_material := _mat(bloom_color, 0.28)
+        bloom_material.emission_enabled = true
+        bloom_material.emission = bloom_color
+        bloom_material.emission_energy_multiplier = 0.65
+        bloom.material_override = bloom_material
+        add_child(bloom)
+
 
 func _tree(pos: Vector3, scale_value: float) -> void:
     var trunk := MeshInstance3D.new()
