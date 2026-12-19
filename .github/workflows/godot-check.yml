@@ -23,3 +23,6 @@ jobs:
 
       - name: Check Godot project and scripts
         run: godot --headless --path . --editor --quit
+
+      - name: Run main scene smoke test
+        run: godot --headless --path . --quit-after 5
