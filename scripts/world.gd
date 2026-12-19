@@ -102,9 +102,11 @@ func _make_city_district() -> void:
         _city_mesh_box(Vector3(15.0 + side * 2.1, 2.0, 0.0), Vector3(0.48, 4.0, 0.65), Color(0.48, 0.38, 0.30))
     _city_mesh_box(Vector3(15.0, 4.05, 0.0), Vector3(4.7, 0.55, 0.75), Color(0.55, 0.42, 0.31))
     var arch_light := _city_mesh_box(Vector3(15.0, 3.72, -0.42), Vector3(3.1, 0.08, 0.08), Color(0.05, 0.55, 0.8))
-    arch_light.material_override.emission_enabled = true
-    arch_light.material_override.emission = Color(0.02, 0.32, 0.8)
-    arch_light.material_override.emission_energy_multiplier = 1.2
+    var arch_material := _mat(Color(0.05, 0.55, 0.8), 0.25)
+    arch_material.emission_enabled = true
+    arch_material.emission = Color(0.02, 0.32, 0.8)
+    arch_material.emission_energy_multiplier = 1.2
+    arch_light.material_override = arch_material
 
 func _city_building(pos: Vector3, size: Vector3, index: int) -> void:
     var palette := [Color(0.34, 0.32, 0.30), Color(0.27, 0.31, 0.36), Color(0.42, 0.34, 0.27)]
@@ -114,9 +116,11 @@ func _city_building(pos: Vector3, size: Vector3, index: int) -> void:
     for floor_index in range(1, int(size.y / 2.5)):
         var y := -size.y * 0.5 + float(floor_index) * 2.5
         var window := _city_mesh_box(pos + Vector3(0, y, -size.z * 0.5 - 0.035), Vector3(size.x * 0.68, 0.22, 0.07), Color(0.04, 0.30, 0.43))
-        window.material_override.emission_enabled = true
-        window.material_override.emission = Color(0.015, 0.18, 0.35)
-        window.material_override.emission_energy_multiplier = 0.8
+        var window_material := _mat(Color(0.04, 0.30, 0.43), 0.25)
+        window_material.emission_enabled = true
+        window_material.emission = Color(0.015, 0.18, 0.35)
+        window_material.emission_energy_multiplier = 0.8
+        window.material_override = window_material
     # Decorative geometric band inspired by traditional Islamic patterns.
     _city_mesh_box(pos + Vector3(0, -size.y * 0.5 + 0.65, -size.z * 0.5 - 0.05), Vector3(size.x * 0.82, 0.12, 0.08), Color(0.68, 0.43, 0.23))
 
