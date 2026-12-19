@@ -79,6 +79,56 @@ func _make_world() -> void:
 
     _make_portal(Vector3(0, 0.15, -23))
     _make_under_island()
+    _make_city_district()
+
+func _make_city_district() -> void:
+    # Compact skyline on the eastern edge, leaving the central play routes clear.
+    for i in range(5):
+        var x := 17.0 + float(i % 3) * 5.2
+        var z := -13.0 + float(i / 3) * 11.0
+        var height := 7.0 + float((i * 5) % 4) * 2.0
+        _city_building(Vector3(x, height * 0.5, z), Vector3(4.0, height, 4.2), i)
+
+    # Two market pavilions with warm fabric roofs and simple geometric supports.
+    for i in range(2):
+        var z := 2.0 + float(i) * 7.0
+        for side in [-1.0, 1.0]:
+            _city_mesh_box(Vector3(24.0 + side * 2.1, 1.35, z), Vector3(0.16, 2.7, 0.16), Color(0.25, 0.17, 0.13))
+        _city_mesh_box(Vector3(24.0, 2.85, z), Vector3(5.0, 0.22, 4.8), Color(0.48, 0.20, 0.12))
+        _city_mesh_box(Vector3(24.0, 3.0, z), Vector3(5.2, 0.12, 0.35), Color(0.78, 0.43, 0.19))
+
+    # A small illuminated arch marks the entrance to the district.
+    for side in [-1.0, 1.0]:
+        _city_mesh_box(Vector3(15.0 + side * 2.1, 2.0, 0.0), Vector3(0.48, 4.0, 0.65), Color(0.48, 0.38, 0.30))
+    _city_mesh_box(Vector3(15.0, 4.05, 0.0), Vector3(4.7, 0.55, 0.75), Color(0.55, 0.42, 0.31))
+    var arch_light := _city_mesh_box(Vector3(15.0, 3.72, -0.42), Vector3(3.1, 0.08, 0.08), Color(0.05, 0.55, 0.8))
+    arch_light.material_override.emission_enabled = true
+    arch_light.material_override.emission = Color(0.02, 0.32, 0.8)
+    arch_light.material_override.emission_energy_multiplier = 1.2
+
+func _city_building(pos: Vector3, size: Vector3, index: int) -> void:
+    var palette := [Color(0.34, 0.32, 0.30), Color(0.27, 0.31, 0.36), Color(0.42, 0.34, 0.27)]
+    _city_mesh_box(pos, size, palette[index % palette.size()])
+    _city_mesh_box(pos + Vector3(0, size.y * 0.5 + 0.22, 0), Vector3(size.x + 0.45, 0.44, size.z + 0.45), Color(0.18, 0.20, 0.25))
+    # Sparse cyan window bands provide a readable futuristic accent at low cost.
+    for floor_index in range(1, int(size.y / 2.5)):
+        var y := -size.y * 0.5 + float(floor_index) * 2.5
+        var window := _city_mesh_box(pos + Vector3(0, y, -size.z * 0.5 - 0.035), Vector3(size.x * 0.68, 0.22, 0.07), Color(0.04, 0.30, 0.43))
+        window.material_override.emission_enabled = true
+        window.material_override.emission = Color(0.015, 0.18, 0.35)
+        window.material_override.emission_energy_multiplier = 0.8
+    # Decorative geometric band inspired by traditional Islamic patterns.
+    _city_mesh_box(pos + Vector3(0, -size.y * 0.5 + 0.65, -size.z * 0.5 - 0.05), Vector3(size.x * 0.82, 0.12, 0.08), Color(0.68, 0.43, 0.23))
+
+func _city_mesh_box(pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+    var mesh_instance := MeshInstance3D.new()
+    var box := BoxMesh.new()
+    box.size = size
+    mesh_instance.mesh = box
+    mesh_instance.position = pos
+    mesh_instance.material_override = _mat(color, 0.78)
+    add_child(mesh_instance)
+    return mesh_instance
 
 func _make_under_island() -> void:
     # Tapered rock masses make the floating island read clearly from below.
