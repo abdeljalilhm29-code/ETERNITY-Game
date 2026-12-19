@@ -21,6 +21,8 @@ var animation_clock := 0.0
 var movement_blend := 0.0
 var current_move_speed := 0.0
 var landing_pulse := 0.0
+var previous_player_yaw := 0.0
+var camera_base_height := 1.45
 
 func _ready() -> void:
     _build_player_visual()
@@ -34,7 +36,7 @@ func _ready() -> void:
     add_child(collision)
 
     camera_pivot = Node3D.new()
-    camera_pivot.position = Vector3(0, 1.45, 0)
+    camera_pivot.position = Vector3(0, camera_base_height, 0)
     add_child(camera_pivot)
     var spring := SpringArm3D.new()
     spring.spring_length = 6.0
@@ -231,4 +233,16 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
     if was_airborne and is_on_floor():
         landing_pulse = 1.0
+    # Subtle body lean follows angular velocity, keeping turns readable without snapping.
+    var yaw_change := angle_difference(previous_player_yaw, rotation.y)
+    var turn_rate := yaw_change / maxf(delta, 0.001)
+    var target_lean := clampf(-turn_rate * 0.035, -0.12, 0.12)
+    torso_visual.rotation.z = lerp_angle(torso_visual.rotation.z, target_lean, minf(delta * 7.0, 1.0))
+    previous_player_yaw = rotation.y
+
+    # A small vertical camera response anticipates jumps and settles smoothly on landing.
+    var camera_height_offset := clampf(velocity.y * 0.018, -0.12, 0.12)
+    var target_camera_height := camera_base_height + camera_height_offset
+    camera_pivot.position.y = lerpf(camera_pivot.position.y, target_camera_height, minf(delta * 5.0, 1.0))
+
     _update_procedural_animation(delta, input_vec.length())
