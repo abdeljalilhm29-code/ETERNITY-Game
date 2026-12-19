@@ -31,3 +31,6 @@ The first milestone is to open it in Godot 4.3 or later, run the main scene, and
 
 ## Next milestone
 Add an actual character model and animation, touch camera-look controls, a first mission, collision boundaries, and then multiplayer networking.
+
+## Android debug build
+The GitHub Actions workflow `.github/workflows/android-export.yml` builds a debug APK and uploads it as the `ETERNITY-debug-APK` artifact when changes are pushed to `main`.
