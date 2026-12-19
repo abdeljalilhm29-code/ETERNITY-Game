@@ -1,6 +1,7 @@
 extends CharacterBody3D
 
-@export var move_speed: float = 7.0
+@export var walk_speed: float = 4.0
+@export var run_speed: float = 7.0
 @export var acceleration: float = 24.0
 @export var deceleration: float = 30.0
 @export var jump_velocity: float = 6.5
@@ -18,6 +19,7 @@ var right_leg_pivot: Node3D
 var torso_visual: Node3D
 var animation_clock := 0.0
 var movement_blend := 0.0
+var current_move_speed := 0.0
 
 func _ready() -> void:
     _build_player_visual()
@@ -157,9 +159,10 @@ func _update_procedural_animation(delta: float, input_amount: float) -> void:
     movement_blend = move_toward(movement_blend, input_amount, delta * 5.0)
 
     var airborne := not is_on_floor()
-    var stride_rate := 8.5 if move_speed > 5.5 else 6.0
+    var is_running := current_move_speed > walk_speed + 0.1
+    var stride_rate := 9.0 if is_running else 6.0
     var swing := sin(animation_clock * stride_rate) * movement_blend
-    var arm_amount := 0.48 if move_speed > 5.5 else 0.32
+    var arm_amount := 0.48 if is_running else 0.32
 
     if airborne:
         left_arm_pivot.rotation.z = lerp_angle(left_arm_pivot.rotation.z, -0.22, delta * 8.0)
@@ -205,11 +208,13 @@ func _physics_process(delta: float) -> void:
     direction = direction.normalized()
 
     if direction.length() > 0.05:
-        velocity.x = move_toward(velocity.x, direction.x * move_speed, acceleration * delta)
-        velocity.z = move_toward(velocity.z, direction.z * move_speed, acceleration * delta)
+        current_move_speed = run_speed if input_vec.length() > 0.72 else walk_speed
+        velocity.x = move_toward(velocity.x, direction.x * current_move_speed, acceleration * delta)
+        velocity.z = move_toward(velocity.z, direction.z * current_move_speed, acceleration * delta)
         var target_yaw := atan2(-direction.x, -direction.z)
         rotation.y = lerp_angle(rotation.y, target_yaw, minf(delta * 9.0, 1.0))
     else:
+        current_move_speed = 0.0
         velocity.x = move_toward(velocity.x, 0.0, deceleration * delta)
         velocity.z = move_toward(velocity.z, 0.0, deceleration * delta)
 
