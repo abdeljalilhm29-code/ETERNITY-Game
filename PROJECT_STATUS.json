@@ -1,0 +1,15 @@
+{
+  "project": "ETERNITY",
+  "milestone": "Prototype 0.1 source",
+  "engine": "Godot 4.3+",
+  "renderer": "GL Compatibility",
+  "files": [
+    "project.godot",
+    "scenes/main.tscn",
+    "scripts/world.gd",
+    "scripts/player.gd",
+    "scripts/virtual_joystick.gd",
+    "README.md"
+  ],
+  "status": "Source prepared; not yet run or Android-tested"
+}

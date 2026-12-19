@@ -1,0 +1,221 @@
+extends Node3D
+
+const PLAYER_SCRIPT = preload("res://scripts/player.gd")
+var player: CharacterBody3D
+
+func _ready() -> void:
+    _make_environment()
+    _make_world()
+    _make_player()
+    _make_hud()
+
+func _make_environment() -> void:
+    var env := WorldEnvironment.new()
+    var e := Environment.new()
+    e.background_mode = Environment.BG_SKY
+    var sky := Sky.new()
+    var sky_mat := ProceduralSkyMaterial.new()
+    sky_mat.sky_top_color = Color(0.035, 0.055, 0.14)
+    sky_mat.sky_horizon_color = Color(0.95, 0.38, 0.19)
+    sky_mat.ground_bottom_color = Color(0.025, 0.035, 0.07)
+    sky_mat.ground_horizon_color = Color(0.22, 0.12, 0.19)
+    sky.sky_material = sky_mat
+    e.sky = sky
+    e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    e.ambient_light_color = Color(0.45, 0.48, 0.7)
+    e.ambient_light_energy = 0.65
+    e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    e.glow_enabled = true
+    e.glow_intensity = 0.6
+    env.environment = e
+    add_child(env)
+
+    var sun := DirectionalLight3D.new()
+    sun.rotation_degrees = Vector3(-42, -28, 0)
+    sun.light_color = Color(1.0, 0.62, 0.4)
+    sun.light_energy = 1.6
+    sun.shadow_enabled = true
+    add_child(sun)
+
+func _make_world() -> void:
+    _box("Island", Vector3(0, -0.7, 0), Vector3(90, 1.2, 90), Color(0.10, 0.16, 0.20))
+    _box("CentralPath", Vector3(0, -0.03, 0), Vector3(8, 0.12, 54), Color(0.20, 0.22, 0.27))
+    _box("CrossPath", Vector3(0, 0.0, -2), Vector3(45, 0.14, 7), Color(0.18, 0.20, 0.25))
+
+    # Distant silhouettes frame the playable island.
+    for i in range(12):
+        var angle := TAU * float(i) / 12.0
+        var radius := 38.0
+        var p := Vector3(cos(angle) * radius, 4.0, sin(angle) * radius)
+        var h := 8.0 + float((i * 7) % 11)
+        _cone("DistantPeak", p + Vector3(0, h * 0.35, 0), 5.0 + float(i % 3), h, Color(0.07, 0.10, 0.17))
+
+    # Crystal gardens and warm lanterns.
+    for i in range(18):
+        var x := float((i * 13) % 29) - 14.0
+        var z := float((i * 17) % 35) - 17.0
+        if abs(x) < 5.0 and abs(z) < 7.0:
+            continue
+        _crystal(Vector3(x, 0.3, z), 0.7 + float(i % 4) * 0.18)
+
+    for i in range(10):
+        var x := -18.0 + float(i) * 4.0
+        _lamp(Vector3(x, 0.0, -5.0))
+        _lamp(Vector3(x, 0.0, 9.0))
+
+    _make_portal(Vector3(0, 0.15, -23))
+
+func _make_player() -> void:
+    player = CharacterBody3D.new()
+    player.name = "Player"
+    player.set_script(PLAYER_SCRIPT)
+    player.position = Vector3(0, 1.2, 14)
+    add_child(player)
+
+func _make_hud() -> void:
+    var hud := CanvasLayer.new()
+    hud.name = "MobileHUD"
+    add_child(hud)
+
+    var title := Label.new()
+    title.text = "ETERNITY  •  THE FIRST AWAKENING"
+    title.position = Vector2(24, 18)
+    title.add_theme_font_size_override("font_size", 22)
+    title.add_theme_color_override("font_color", Color(0.85, 0.92, 1.0))
+    hud.add_child(title)
+
+    var hint := Label.new()
+    hint.text = "Explore the island  •  Find the glowing gate"
+    hint.position = Vector2(26, 52)
+    hint.add_theme_font_size_override("font_size", 15)
+    hint.add_theme_color_override("font_color", Color(0.75, 0.81, 0.9))
+    hud.add_child(hint)
+
+    var stick := Control.new()
+    stick.set_script(load("res://scripts/virtual_joystick.gd"))
+    stick.name = "VirtualJoystick"
+    stick.position = Vector2(34, -205)
+    stick.anchor_top = 1.0
+    stick.anchor_bottom = 1.0
+    stick.size = Vector2(170, 170)
+    hud.add_child(stick)
+    player.set("joystick_path", NodePath("../MobileHUD/VirtualJoystick"))
+
+    var jump := Button.new()
+    jump.text = "JUMP"
+    jump.anchor_left = 1.0
+    jump.anchor_right = 1.0
+    jump.anchor_top = 1.0
+    jump.anchor_bottom = 1.0
+    jump.position = Vector2(-154, -142)
+    jump.size = Vector2(112, 92)
+    jump.add_theme_font_size_override("font_size", 20)
+    hud.add_child(jump)
+    jump.button_down.connect(func(): player.set("jump_requested", true))
+
+func _box(n: String, pos: Vector3, size: Vector3, color: Color) -> void:
+    var body := StaticBody3D.new()
+    body.name = n
+    body.position = pos
+    var mesh := MeshInstance3D.new()
+    var box := BoxMesh.new()
+    box.size = size
+    mesh.mesh = box
+    mesh.material_override = _mat(color, 0.85)
+    body.add_child(mesh)
+    var shape := CollisionShape3D.new()
+    var s := BoxShape3D.new()
+    s.size = size
+    shape.shape = s
+    body.add_child(shape)
+    add_child(body)
+
+func _cone(n: String, pos: Vector3, radius: float, height: float, color: Color) -> void:
+    var m := MeshInstance3D.new()
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 0.0
+    mesh.bottom_radius = radius
+    mesh.height = height
+    m.mesh = mesh
+    m.position = pos
+    m.material_override = _mat(color, 1.0)
+    add_child(m)
+
+func _crystal(pos: Vector3, scale_value: float) -> void:
+    var m := MeshInstance3D.new()
+    var mesh := PrismMesh.new()
+    mesh.size = Vector3(0.8, 2.1, 0.8) * scale_value
+    m.mesh = mesh
+    m.position = pos
+    m.rotation_degrees = Vector3(0, 25, 8)
+    var material := _mat(Color(0.10, 0.65, 0.95), 0.22)
+    material.emission_enabled = true
+    material.emission = Color(0.04, 0.35, 0.9)
+    material.emission_energy_multiplier = 1.8
+    m.material_override = material
+    add_child(m)
+
+func _lamp(pos: Vector3) -> void:
+    var post := MeshInstance3D.new()
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = 0.10
+    mesh.bottom_radius = 0.14
+    mesh.height = 2.0
+    post.mesh = mesh
+    post.position = pos + Vector3(0, 1, 0)
+    post.material_override = _mat(Color(0.12, 0.13, 0.18), 0.65)
+    add_child(post)
+    var orb := MeshInstance3D.new()
+    var sphere := SphereMesh.new()
+    sphere.radius = 0.24
+    sphere.height = 0.48
+    orb.mesh = sphere
+    orb.position = pos + Vector3(0, 2.12, 0)
+    var glow := _mat(Color(1.0, 0.42, 0.13), 0.25)
+    glow.emission_enabled = true
+    glow.emission = Color(1.0, 0.2, 0.04)
+    glow.emission_energy_multiplier = 2.0
+    orb.material_override = glow
+    add_child(orb)
+
+func _make_portal(pos: Vector3) -> void:
+    var ring := MeshInstance3D.new()
+    var torus := TorusMesh.new()
+    torus.inner_radius = 2.0
+    torus.outer_radius = 2.25
+    ring.mesh = torus
+    ring.position = pos + Vector3(0, 3.0, 0)
+    ring.rotation_degrees = Vector3(90, 0, 0)
+    var material := _mat(Color(0.12, 0.7, 1.0), 0.18)
+    material.emission_enabled = true
+    material.emission = Color(0.02, 0.4, 1.0)
+    material.emission_energy_multiplier = 3.0
+    ring.material_override = material
+    add_child(ring)
+
+    var core := MeshInstance3D.new()
+    var sphere := SphereMesh.new()
+    sphere.radius = 1.7
+    sphere.height = 3.4
+    core.mesh = sphere
+    core.position = ring.position
+    var cm := _mat(Color(0.04, 0.14, 0.28, 0.55), 0.15)
+    cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    cm.emission_enabled = true
+    cm.emission = Color(0.02, 0.12, 0.35)
+    cm.emission_energy_multiplier = 1.2
+    core.material_override = cm
+    add_child(core)
+
+    var label := Label3D.new()
+    label.text = "THE GATE"
+    label.position = pos + Vector3(0, 6.0, 0)
+    label.font_size = 48
+    label.modulate = Color(0.5, 0.85, 1.0)
+    add_child(label)
+
+func _mat(color: Color, rough: float) -> StandardMaterial3D:
+    var m := StandardMaterial3D.new()
+    m.albedo_color = color
+    m.roughness = rough
+    return m
