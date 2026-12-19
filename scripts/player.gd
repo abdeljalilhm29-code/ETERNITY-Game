@@ -20,6 +20,7 @@ var torso_visual: Node3D
 var animation_clock := 0.0
 var movement_blend := 0.0
 var current_move_speed := 0.0
+var landing_pulse := 0.0
 
 func _ready() -> void:
     _build_player_visual()
@@ -165,10 +166,14 @@ func _update_procedural_animation(delta: float, input_amount: float) -> void:
     var arm_amount := 0.48 if is_running else 0.32
 
     if airborne:
-        left_arm_pivot.rotation.z = lerp_angle(left_arm_pivot.rotation.z, -0.22, delta * 8.0)
-        right_arm_pivot.rotation.z = lerp_angle(right_arm_pivot.rotation.z, 0.22, delta * 8.0)
-        left_leg_pivot.rotation.x = lerp_angle(left_leg_pivot.rotation.x, -0.18, delta * 8.0)
-        right_leg_pivot.rotation.x = lerp_angle(right_leg_pivot.rotation.x, 0.18, delta * 8.0)
+        var rising := velocity.y > 0.0
+        var arm_pose := -0.38 if rising else -0.12
+        left_arm_pivot.rotation.x = lerp_angle(left_arm_pivot.rotation.x, arm_pose, delta * 8.0)
+        right_arm_pivot.rotation.x = lerp_angle(right_arm_pivot.rotation.x, arm_pose, delta * 8.0)
+        left_arm_pivot.rotation.z = lerp_angle(left_arm_pivot.rotation.z, -0.16, delta * 8.0)
+        right_arm_pivot.rotation.z = lerp_angle(right_arm_pivot.rotation.z, 0.16, delta * 8.0)
+        left_leg_pivot.rotation.x = lerp_angle(left_leg_pivot.rotation.x, 0.16 if rising else -0.24, delta * 8.0)
+        right_leg_pivot.rotation.x = lerp_angle(right_leg_pivot.rotation.x, -0.16 if rising else -0.24, delta * 8.0)
     else:
         left_arm_pivot.rotation.x = lerp_angle(left_arm_pivot.rotation.x, swing * arm_amount, delta * 10.0)
         right_arm_pivot.rotation.x = lerp_angle(right_arm_pivot.rotation.x, -swing * arm_amount, delta * 10.0)
@@ -177,9 +182,13 @@ func _update_procedural_animation(delta: float, input_amount: float) -> void:
         left_arm_pivot.rotation.z = lerp_angle(left_arm_pivot.rotation.z, 0.0, delta * 8.0)
         right_arm_pivot.rotation.z = lerp_angle(right_arm_pivot.rotation.z, 0.0, delta * 8.0)
 
+    landing_pulse = move_toward(landing_pulse, 0.0, delta * 3.8)
     var idle_bob := sin(animation_clock * 2.2) * 0.018 * (1.0 - movement_blend)
     var walk_bob := absf(sin(animation_clock * stride_rate * 2.0)) * 0.035 * movement_blend
-    torso_visual.position.y = lerpf(torso_visual.position.y, idle_bob + walk_bob, delta * 8.0)
+    var landing_drop := landing_pulse * 0.055
+    torso_visual.position.y = lerpf(torso_visual.position.y, idle_bob + walk_bob - landing_drop, delta * 12.0)
+    var squash := landing_pulse * 0.045
+    torso_visual.scale = torso_visual.scale.lerp(Vector3(1.0 + squash, 1.0 - squash, 1.0 + squash), minf(delta * 14.0, 1.0))
 
 func _physics_process(delta: float) -> void:
     if not is_on_floor():
@@ -218,5 +227,8 @@ func _physics_process(delta: float) -> void:
         velocity.x = move_toward(velocity.x, 0.0, deceleration * delta)
         velocity.z = move_toward(velocity.z, 0.0, deceleration * delta)
 
+    var was_airborne := not is_on_floor()
     move_and_slide()
+    if was_airborne and is_on_floor():
+        landing_pulse = 1.0
     _update_procedural_animation(delta, input_vec.length())
