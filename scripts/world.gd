@@ -78,6 +78,34 @@ func _make_world() -> void:
         _rock(rock_pos, Vector3(2.8 + float(i % 3), 2.0 + float(i % 4) * 0.45, 2.5))
 
     _make_portal(Vector3(0, 0.15, -23))
+    _make_under_island()
+
+func _make_under_island() -> void:
+    # Tapered rock masses make the floating island read clearly from below.
+    for i in range(9):
+        var angle := TAU * float(i) / 9.0
+        var radius := 12.0 + float(i % 3) * 5.0
+        var drop := 3.5 + float(i % 4) * 1.25
+        var p := Vector3(cos(angle) * radius, -2.8 - drop * 0.35, sin(angle) * radius)
+        _rock(p, Vector3(3.0 + float(i % 3), 3.8 + drop, 2.8 + float(i % 2)))
+
+    # Narrow translucent water ribbons suggest waterfalls without costly particles.
+    for i in range(4):
+        var angle := TAU * float(i) / 4.0 + 0.35
+        var radius := 36.5
+        var stream := MeshInstance3D.new()
+        var stream_mesh := BoxMesh.new()
+        stream_mesh.size = Vector3(1.15, 13.5, 0.16)
+        stream.mesh = stream_mesh
+        stream.position = Vector3(cos(angle) * radius, -8.7, sin(angle) * radius)
+        stream.rotation.y = -angle
+        var water := _mat(Color(0.08, 0.55, 0.82, 0.42), 0.18)
+        water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+        water.emission_enabled = true
+        water.emission = Color(0.025, 0.24, 0.48)
+        water.emission_energy_multiplier = 0.7
+        stream.material_override = water
+        add_child(stream)
 
 func _tree(pos: Vector3, scale_value: float) -> void:
     var trunk := MeshInstance3D.new()
