@@ -235,6 +235,13 @@ func _lamp(pos: Vector3) -> void:
     orb.material_override = glow
     add_child(orb)
 
+func _process(delta: float) -> void:
+    for shard in get_tree().get_nodes_in_group("portal_shards"):
+        var phase: float = shard.get_meta("phase", 0.0)
+        var base_y: float = shard.get_meta("base_y", shard.position.y)
+        shard.rotation.y += delta * 0.55
+        shard.position.y = base_y + sin(Time.get_ticks_msec() * 0.0018 + phase) * 0.16
+
 func _make_portal(pos: Vector3) -> void:
     var ring := MeshInstance3D.new()
     var torus := TorusMesh.new()
@@ -249,6 +256,32 @@ func _make_portal(pos: Vector3) -> void:
     material.emission_energy_multiplier = 3.0
     ring.material_override = material
     add_child(ring)
+
+    # Ancient stone frame around the energy ring.
+    for side in [-1.0, 1.0]:
+        _box("GatePillar", pos + Vector3(side * 2.65, 2.8, 0.0), Vector3(0.72, 5.6, 0.9), Color(0.24, 0.22, 0.24))
+        _box("GateBase", pos + Vector3(side * 2.65, 0.28, 0.0), Vector3(1.15, 0.56, 1.25), Color(0.32, 0.25, 0.22))
+        _box("GateCapital", pos + Vector3(side * 2.65, 5.55, 0.0), Vector3(1.05, 0.42, 1.2), Color(0.34, 0.27, 0.23))
+    _box("GateLintel", pos + Vector3(0, 5.95, 0), Vector3(6.0, 0.62, 1.0), Color(0.27, 0.23, 0.23))
+
+    # Floating crystal fragments echo the island's cyan and violet crystal palette.
+    for i in range(8):
+        var angle := TAU * float(i) / 8.0
+        var shard := MeshInstance3D.new()
+        var shard_mesh := PrismMesh.new()
+        shard_mesh.size = Vector3(0.34, 1.0 + float(i % 3) * 0.22, 0.34)
+        shard.mesh = shard_mesh
+        shard.position = pos + Vector3(cos(angle) * 3.15, 2.7 + sin(angle * 2.0) * 0.55, 0.25)
+        shard.rotation_degrees = Vector3(0, float(i) * 31.0, 12.0)
+        var shard_mat := _mat(Color(0.18, 0.55 + float(i % 2) * 0.18, 0.95), 0.2)
+        shard_mat.emission_enabled = true
+        shard_mat.emission = Color(0.04, 0.28, 0.9)
+        shard_mat.emission_energy_multiplier = 1.5
+        shard.material_override = shard_mat
+        shard.add_to_group("portal_shards")
+        shard.set_meta("phase", float(i) * 0.8)
+        shard.set_meta("base_y", shard.position.y)
+        add_child(shard)
 
     var core := MeshInstance3D.new()
     var sphere := SphereMesh.new()
