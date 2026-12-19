@@ -81,6 +81,7 @@ func _make_world() -> void:
 
     _make_portal(Vector3(0, 0.15, -23))
     _make_under_island()
+    _make_satellite_islands()
     _make_city_district()
 
 func _make_city_district() -> void:
@@ -204,6 +205,43 @@ func _make_under_island() -> void:
         water.emission_energy_multiplier = 0.7
         stream.material_override = water
         add_child(stream)
+
+
+func _make_satellite_islands() -> void:
+    # Three distant floating landforms extend the horizon without expanding the playable footprint.
+    var island_positions := [
+        Vector3(-59.0, 11.0, -31.0),
+        Vector3(62.0, 15.0, 8.0),
+        Vector3(-24.0, 19.0, 61.0)
+    ]
+    for i in range(island_positions.size()):
+        var p: Vector3 = island_positions[i]
+        var radius := 7.0 + float(i % 2) * 1.5
+
+        var crown := MeshInstance3D.new()
+        var crown_mesh := SphereMesh.new()
+        crown_mesh.radius = 1.0
+        crown_mesh.height = 2.0
+        crown.mesh = crown_mesh
+        crown.position = p
+        crown.scale = Vector3(radius, 1.25, radius * 0.82)
+        crown.material_override = _mat(Color(0.12, 0.18, 0.20), 0.96)
+        add_child(crown)
+
+        # Hanging stone masses create a tapered underside silhouette.
+        for rock_index in range(3):
+            var angle := TAU * float(rock_index) / 3.0 + float(i) * 0.4
+            var offset := Vector3(cos(angle) * radius * 0.48, -3.0 - float(rock_index % 2), sin(angle) * radius * 0.42)
+            _rock(p + offset, Vector3(2.1, 4.2 + float(rock_index % 2), 2.0))
+
+        _tree(p + Vector3(-1.5, 1.0, 0.8), 0.62)
+        _crystal(p + Vector3(2.0, 1.0, -1.6), 0.72)
+
+        # A few small rock spurs break the otherwise smooth floating-island outline.
+        for spur in range(4):
+            var spur_angle := TAU * float(spur) / 4.0
+            var spur_pos := p + Vector3(cos(spur_angle) * radius * 0.78, -0.35, sin(spur_angle) * radius * 0.68)
+            _rock(spur_pos, Vector3(1.4, 1.1, 1.25))
 
 
 func _make_ground_cover() -> void:
