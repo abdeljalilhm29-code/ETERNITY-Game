@@ -3,7 +3,7 @@ name: Build ETERNITY Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, feature/cinematic-world-art-direction ]
 
 jobs:
   android:

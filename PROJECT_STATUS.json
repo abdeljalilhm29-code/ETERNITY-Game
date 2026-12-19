@@ -1,6 +1,6 @@
 {
   "project": "ETERNITY",
-  "milestone": "Prototype 0.1 source",
+  "milestone": "Prototype 0.1 - Android debug export",
   "engine": "Godot 4.3+",
   "renderer": "GL Compatibility",
   "files": [
@@ -9,7 +9,16 @@
     "scripts/world.gd",
     "scripts/player.gd",
     "scripts/virtual_joystick.gd",
-    "README.md"
+    "README.md",
+    "docs/ART_DIRECTION_v1_AR.md"
   ],
-  "status": "Source prepared; not yet run or Android-tested"
+  "ci_validation": "Godot headless project validation and main-scene smoke test are configured in GitHub Actions.",
+  "android_export": {
+    "status": "success",
+    "date": "2026-12-19",
+    "workflow_run_id": 50527772053,
+    "artifact": "ETERNITY-debug-APK"
+  },
+  "device_testing": "Pending: install and test on a physical Android device.",
+  "visual_direction": "Approved cinematic realism art direction documented; in-game asset implementation is still pending."
 }
