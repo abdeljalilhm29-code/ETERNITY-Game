@@ -107,6 +107,48 @@ func _make_city_district() -> void:
     arch_material.emission = Color(0.02, 0.32, 0.8)
     arch_material.emission_energy_multiplier = 1.2
     arch_light.material_override = arch_material
+    _make_city_street_details()
+
+func _make_city_street_details() -> void:
+    # Low-cost facade ribs and warm inset lights add depth to the first city block.
+    for i in range(5):
+        var x := 17.0 + float(i % 3) * 5.2
+        var z := -13.0 + float(i / 3) * 11.0
+        var height := 7.0 + float((i * 5) % 4) * 2.0
+        for side in [-1.0, 1.0]:
+            _city_mesh_box(Vector3(x + side * 1.72, height * 0.5, z - 2.16), Vector3(0.12, height * 0.88, 0.12), Color(0.52, 0.39, 0.29))
+        # A restrained warm light strip contrasts with the cyan windows.
+        var light_strip := _city_mesh_box(Vector3(x, 1.35, z - 2.23), Vector3(2.25, 0.09, 0.045), Color(1.0, 0.48, 0.18))
+        var strip_material := _mat(Color(1.0, 0.38, 0.12), 0.25)
+        strip_material.emission_enabled = true
+        strip_material.emission = Color(0.8, 0.18, 0.035)
+        strip_material.emission_energy_multiplier = 0.7
+        light_strip.material_override = strip_material
+
+    # Market awnings, signboards, and lanterns make the trading lane legible.
+    for i in range(2):
+        var z := 2.0 + float(i) * 7.0
+        _city_mesh_box(Vector3(24.0, 2.45, z - 2.42), Vector3(4.8, 0.12, 0.22), Color(0.72, 0.39, 0.20))
+        _city_mesh_box(Vector3(24.0, 1.95, z - 2.55), Vector3(2.6, 0.78, 0.12), Color(0.16, 0.19, 0.23))
+        var sign := Label3D.new()
+        sign.text = "السوق"
+        sign.position = Vector3(24.0, 2.0, z - 2.64)
+        sign.font_size = 30
+        sign.modulate = Color(1.0, 0.72, 0.42)
+        add_child(sign)
+        for side in [-1.0, 1.0]:
+            var lantern := MeshInstance3D.new()
+            var lantern_mesh := SphereMesh.new()
+            lantern_mesh.radius = 0.13
+            lantern_mesh.height = 0.26
+            lantern.mesh = lantern_mesh
+            lantern.position = Vector3(24.0 + side * 2.45, 2.35, z - 2.52)
+            var lantern_material := _mat(Color(1.0, 0.48, 0.16), 0.25)
+            lantern_material.emission_enabled = true
+            lantern_material.emission = Color(1.0, 0.22, 0.04)
+            lantern_material.emission_energy_multiplier = 1.4
+            lantern.material_override = lantern_material
+            add_child(lantern)
 
 func _city_building(pos: Vector3, size: Vector3, index: int) -> void:
     var palette := [Color(0.34, 0.32, 0.30), Color(0.27, 0.31, 0.36), Color(0.42, 0.34, 0.27)]
